@@ -529,7 +529,8 @@ static class Program
         Config.Carregar();
         string baseDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Bolha", "Pastas");
         string antiga = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Portais");
-        if (!Directory.Exists(baseDir) && Directory.Exists(antiga)) baseDir = antiga;
+        bool baseVazia = !Directory.Exists(baseDir) || Directory.GetDirectories(baseDir).Length == 0;
+        if (baseVazia && Directory.Exists(antiga) && Directory.GetDirectories(antiga).Length > 0) baseDir = antiga;
         if (!Directory.Exists(baseDir)) Directory.CreateDirectory(baseDir);
         string[] pastas = Directory.GetDirectories(baseDir);
         Array.Sort(pastas);
