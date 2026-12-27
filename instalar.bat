@@ -6,8 +6,21 @@ echo  Bolha - pastas que estouram na tela
 echo ============================================
 echo.
 set "DESTINO=%USERPROFILE%\Desktop\Bolha"
-echo [1/3] Instalando portable em %DESTINO%...
-if not exist "%DESTINO%" mkdir "%DESTINO%"
+echo [1/3] Removendo versao antiga (suas bolhas e configuracoes sao mantidas)...
+taskkill /im Bolha.exe /f >nul 2>&1
+if exist "%DESTINO%\Pastas" (
+  if exist "%TEMP%\BolhaBackup" rmdir /s /q "%TEMP%\BolhaBackup"
+  mkdir "%TEMP%\BolhaBackup"
+  xcopy /e /i /q /y "%DESTINO%\Pastas" "%TEMP%\BolhaBackup\Pastas" >nul
+  if exist "%DESTINO%\config.txt" copy /y "%DESTINO%\config.txt" "%TEMP%\BolhaBackup\" >nul
+  if exist "%DESTINO%\posicoes.txt" copy /y "%DESTINO%\posicoes.txt" "%TEMP%\BolhaBackup\" >nul
+)
+if exist "%DESTINO%" rmdir /s /q "%DESTINO%"
+mkdir "%DESTINO%"
+if exist "%TEMP%\BolhaBackup\Pastas" xcopy /e /i /q /y "%TEMP%\BolhaBackup\Pastas" "%DESTINO%\Pastas" >nul
+if exist "%TEMP%\BolhaBackup\config.txt" copy /y "%TEMP%\BolhaBackup\config.txt" "%DESTINO%\" >nul
+if exist "%TEMP%\BolhaBackup\posicoes.txt" copy /y "%TEMP%\BolhaBackup\posicoes.txt" "%DESTINO%\" >nul
+echo Instalando portable em %DESTINO%...
 copy /y "Bolha.cs" "%DESTINO%\" >nul
 echo [2/3] Compilando...
 "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /out:"%DESTINO%\Bolha.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "%DESTINO%\Bolha.cs"
