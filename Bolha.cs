@@ -512,6 +512,16 @@ class ConfigForm : Form
 }
 
 
+class ItemDesktop
+{
+    public string Caminho;
+    public bool Pasta;
+    public override string ToString()
+    {
+        return (Pasta ? "[pasta] " : "") + Path.GetFileNameWithoutExtension(Caminho);
+    }
+}
+
 class SetupForm : Form
 {
     private string baseDir;
@@ -523,7 +533,7 @@ class SetupForm : Form
     {
         this.baseDir = baseDir;
         Text = "Bolha - primeira configuracao";
-        Size = new Size(460, 560);
+        Size = new Size(460, 590);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false; MinimizeBox = false;
@@ -558,26 +568,50 @@ class SetupForm : Form
         programas = new CheckedListBox();
         programas.Location = new Point(20, 186); programas.Size = new Size(400, 240);
         programas.CheckOnClick = true;
-        string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-        foreach (string arq in Directory.GetFiles(desktop, "*.lnk"))
-            programas.Items.Add(arq);
-        programas.Format += (s, e) => e.Value = Path.GetFileNameWithoutExtension((string)e.ListItem);
+        var vistos = new System.Collections.Generic.HashSet<string>();
+        foreach (string desktop in new string[] {
+            Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory) })
+        {
+            if (!Directory.Exists(desktop)) continue;
+            foreach (string arq in Directory.GetFiles(desktop))
+            {
+                string nomeArq = Path.GetFileName(arq);
+                if (nomeArq.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
+                if (vistos.Add(nomeArq.ToLower()))
+                    programas.Items.Add(new ItemDesktop { Caminho = arq, Pasta = false });
+            }
+            foreach (string dir in Directory.GetDirectories(desktop))
+            {
+                if (Path.GetFileName(dir).Equals("Bolha", StringComparison.OrdinalIgnoreCase)) continue;
+                if (vistos.Add(Path.GetFileName(dir).ToLower()))
+                    programas.Items.Add(new ItemDesktop { Caminho = dir, Pasta = true });
+            }
+        }
         Controls.Add(programas);
 
+        programas.ItemCheck += (s, e) => BeginInvoke(new Action(SugerirNome));
+
+        var btnAuto = new Button();
+        btnAuto.Text = "Organizar automaticamente (auto sorter)";
+        btnAuto.Location = new Point(20, 432); btnAuto.Size = new Size(400, 34);
+        btnAuto.Click += (s, e) => AutoSorter();
+        Controls.Add(btnAuto);
+
         status = new Label();
-        status.Location = new Point(20, 432); status.Size = new Size(400, 20);
+        status.Location = new Point(20, 470); status.Size = new Size(400, 20);
         Controls.Add(status);
 
         var btnOutra = new Button();
         btnOutra.Text = "Criar e fazer outra bolha";
-        btnOutra.Location = new Point(20, 462); btnOutra.Size = new Size(195, 40);
+        btnOutra.Location = new Point(20, 494); btnOutra.Size = new Size(195, 40);
         btnOutra.Click += (s, e) => { if (CriarBolha()) { nomeBolha.Text = ""; status.Text = "Bolha criada! Faca a proxima ou conclua."; } };
         Controls.Add(btnOutra);
 
         var btnConcluir = new Button();
         btnConcluir.Text = "Concluir e abrir";
         btnConcluir.Font = new Font("Segoe UI", 11, FontStyle.Bold);
-        btnConcluir.Location = new Point(225, 462); btnConcluir.Size = new Size(195, 40);
+        btnConcluir.Location = new Point(225, 494); btnConcluir.Size = new Size(195, 40);
         btnConcluir.Click += (s, e) =>
         {
             if (nomeBolha.Text.Trim().Length > 0 && !CriarBolha()) return;
@@ -586,6 +620,75 @@ class SetupForm : Form
             Close();
         };
         Controls.Add(btnConcluir);
+    }
+
+    private void CopiarPasta(string origem, string destino)
+    {
+        Directory.CreateDirectory(destino);
+        foreach (string arq in Directory.GetFiles(origem))
+            try { File.Copy(arq, Path.Combine(destino, Path.GetFileName(arq)), true); } catch { }
+        foreach (string dir in Directory.GetDirectories(origem))
+            CopiarPasta(dir, Path.Combine(destino, Path.GetFileName(dir)));
+    }
+
+    // Auto sorter: categoria por palavras-chave no nome
+    private string Categoria(string nome)
+    {
+        string n = nome.ToLower();
+        string[][] regras = new string[][] {
+            new string[] { "Emuladores", "duckstation","desmume","ppsspp","pcsx2","rpcs3","dolphin","mgba","melonds","azahar","vita3k","xenia","shadps4","zsnes","emulador" },
+            new string[] { "Jogos", "steam","epic","gog","game","jogo","skyrim","witcher","fantasy","gta","grand theft","kingdom hearts","clone hero","quiver","heaven","path of titans","alderon","rethawed","nfs","need for speed","gh3","guitar","heavy rain","minecraft","fortnite","valorant","league" },
+            new string[] { "Empresa", "escala","empresa","planilha","atestado","documento","contrato","nota","viva","super goias","estoque","caixa","padaria" },
+            new string[] { "Ferramentas", "anydesk","vlc","bambu","vortex","attack shark","webos","dev manager","blender","obs","discord","chrome","edge","firefox","notepad","code","visual studio","7-zip","winrar","acrobat","office","word","excel" },
+            new string[] { "Impressao", "impressao","imprimir","arquivos para imp" },
+            new string[] { "Backups", "backup","bkp","save" },
+        };
+        foreach (string[] regra in regras)
+            for (int i = 1; i < regra.Length; i++)
+                if (n.Contains(regra[i])) return regra[0];
+        return "Outros";
+    }
+
+    private void SugerirNome()
+    {
+        var contagem = new System.Collections.Generic.Dictionary<string, int>();
+        foreach (object item in programas.CheckedItems)
+        {
+            string cat = Categoria(Path.GetFileNameWithoutExtension(((ItemDesktop)item).Caminho));
+            contagem[cat] = contagem.ContainsKey(cat) ? contagem[cat] + 1 : 1;
+        }
+        string melhor = null; int maior = 0;
+        foreach (var par in contagem) if (par.Value > maior) { maior = par.Value; melhor = par.Key; }
+        if (melhor != null && melhor != "Outros") nomeBolha.Text = melhor;
+    }
+
+    private void AutoSorter()
+    {
+        var grupos = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<ItemDesktop>>();
+        foreach (object item in programas.Items)
+        {
+            ItemDesktop it = (ItemDesktop)item;
+            string cat = Categoria(Path.GetFileNameWithoutExtension(it.Caminho));
+            if (!grupos.ContainsKey(cat)) grupos[cat] = new System.Collections.Generic.List<ItemDesktop>();
+            grupos[cat].Add(it);
+        }
+        int criadas = 0;
+        foreach (var grupo in grupos)
+        {
+            string destino = Path.Combine(baseDir, grupo.Key);
+            Directory.CreateDirectory(destino);
+            foreach (ItemDesktop it in grupo.Value)
+            {
+                try
+                {
+                    if (it.Pasta) CopiarPasta(it.Caminho, Path.Combine(destino, Path.GetFileName(it.Caminho)));
+                    else File.Copy(it.Caminho, Path.Combine(destino, Path.GetFileName(it.Caminho)), true);
+                } catch { }
+            }
+            criadas++;
+        }
+        status.Text = criadas + " bolhas criadas automaticamente! Clique em Concluir.";
+        nomeBolha.Text = "";
     }
 
     private bool CriarBolha()
@@ -597,8 +700,12 @@ class SetupForm : Form
         Directory.CreateDirectory(destino);
         foreach (object item in programas.CheckedItems)
         {
-            string arq = (string)item;
-            try { File.Copy(arq, Path.Combine(destino, Path.GetFileName(arq)), true); } catch { }
+            ItemDesktop it = (ItemDesktop)item;
+            try
+            {
+                if (it.Pasta) CopiarPasta(it.Caminho, Path.Combine(destino, Path.GetFileName(it.Caminho)));
+                else File.Copy(it.Caminho, Path.Combine(destino, Path.GetFileName(it.Caminho)), true);
+            } catch { }
         }
         for (int i = 0; i < programas.Items.Count; i++) programas.SetItemChecked(i, false);
         return true;
