@@ -52,6 +52,7 @@ class PastaForm : Form
     private Point mouseDownPos;
     private Point formDownPos;
     private bool arrastou = false;
+    private Point posicaoOriginal;
     private static string arquivoPosicoes = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "posicoes.txt");
 
     public PastaForm(string caminho, int x, int y)
@@ -65,6 +66,7 @@ class PastaForm : Form
         Opacity = 1;
         StartPosition = FormStartPosition.Manual;
         Location = LerPosicao(nome, x, y);
+        posicaoOriginal = Location;
         Size = new Size(LarguraFechada, AlturaFechada);
         DoubleBuffered = true;
 
@@ -133,7 +135,7 @@ class PastaForm : Form
         {
             if (e.Button == MouseButtons.Left)
             {
-                if (arrastou && !aberta) { SnapGrade(); SalvarPosicao(); }
+                if (arrastou && !aberta) { SnapGrade(); posicaoOriginal = Location; SalvarPosicao(); }
                 else if (!arrastou) Alternar();
             }
         };
@@ -330,7 +332,7 @@ class PastaForm : Form
         {
             grade.Visible = false;
             animDe = Bounds;
-            Point destino = LerPosicao(nome, Location.X, Location.Y);
+            Point destino = posicaoOriginal;
             animPara = new Rectangle(destino.X, destino.Y, LarguraFechada, AlturaFechada);
         }
         animT = 0;
