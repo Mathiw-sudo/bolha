@@ -175,6 +175,12 @@ class PastaForm : Form
         var menuPasta = new ContextMenuStrip();
         menuPasta.Items.Add("Abrir", null, (s2, e) => { if (!aberta) Alternar(); });
         menuPasta.Items.Add("Configuracoes...", null, (s2, e) => new ConfigForm(this).ShowDialog());
+        menuPasta.Items.Add("Nova bolha...", null, (s2, e) =>
+        {
+            string baseDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Pastas");
+            if (new SetupForm(baseDir).ShowDialog() == DialogResult.OK)
+                MessageBox.Show("Bolha criada! Reinicie o Bolha para ela aparecer.", "Bolha");
+        });
         menuPasta.Items.Add("Abrir no Explorer", null, (s2, e) => { try { Process.Start("explorer.exe", pasta); } catch { } });
         ContextMenuStrip = menuPasta;
         titulo.ContextMenuStrip = menuPasta;
@@ -505,6 +511,100 @@ class ConfigForm : Form
     }
 }
 
+
+class SetupForm : Form
+{
+    private string baseDir;
+    private TextBox nomeBolha;
+    private CheckedListBox programas;
+    private Label status;
+
+    public SetupForm(string baseDir)
+    {
+        this.baseDir = baseDir;
+        Text = "Bolha - primeira configuracao";
+        Size = new Size(460, 560);
+        StartPosition = FormStartPosition.CenterScreen;
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false; MinimizeBox = false;
+
+        var titulo = new Label();
+        titulo.Text = "Crie sua primeira bolha";
+        titulo.Font = new Font("Segoe UI", 16, FontStyle.Bold);
+        titulo.Location = new Point(20, 16); titulo.Size = new Size(400, 30);
+        Controls.Add(titulo);
+
+        var sub = new Label();
+        sub.Text = "De um nome e escolha quais programas vao ficar dentro dela. Voce pode criar quantas bolhas quiser e mudar tudo depois arrastando icones.";
+        sub.Location = new Point(20, 50); sub.Size = new Size(400, 42);
+        Controls.Add(sub);
+
+        var rotuloNome = new Label();
+        rotuloNome.Text = "Nome da bolha:";
+        rotuloNome.Location = new Point(20, 100); rotuloNome.Size = new Size(400, 20);
+        Controls.Add(rotuloNome);
+
+        nomeBolha = new TextBox();
+        nomeBolha.Text = "Minha bolha";
+        nomeBolha.Font = new Font("Segoe UI", 12);
+        nomeBolha.Location = new Point(20, 122); nomeBolha.Size = new Size(400, 28);
+        Controls.Add(nomeBolha);
+
+        var rotuloProg = new Label();
+        rotuloProg.Text = "Programas da sua area de trabalho:";
+        rotuloProg.Location = new Point(20, 162); rotuloProg.Size = new Size(400, 20);
+        Controls.Add(rotuloProg);
+
+        programas = new CheckedListBox();
+        programas.Location = new Point(20, 186); programas.Size = new Size(400, 240);
+        programas.CheckOnClick = true;
+        string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+        foreach (string arq in Directory.GetFiles(desktop, "*.lnk"))
+            programas.Items.Add(arq);
+        programas.Format += (s, e) => e.Value = Path.GetFileNameWithoutExtension((string)e.ListItem);
+        Controls.Add(programas);
+
+        status = new Label();
+        status.Location = new Point(20, 432); status.Size = new Size(400, 20);
+        Controls.Add(status);
+
+        var btnOutra = new Button();
+        btnOutra.Text = "Criar e fazer outra bolha";
+        btnOutra.Location = new Point(20, 462); btnOutra.Size = new Size(195, 40);
+        btnOutra.Click += (s, e) => { if (CriarBolha()) { nomeBolha.Text = ""; status.Text = "Bolha criada! Faca a proxima ou conclua."; } };
+        Controls.Add(btnOutra);
+
+        var btnConcluir = new Button();
+        btnConcluir.Text = "Concluir e abrir";
+        btnConcluir.Font = new Font("Segoe UI", 11, FontStyle.Bold);
+        btnConcluir.Location = new Point(225, 462); btnConcluir.Size = new Size(195, 40);
+        btnConcluir.Click += (s, e) =>
+        {
+            if (nomeBolha.Text.Trim().Length > 0 && !CriarBolha()) return;
+            if (Directory.GetDirectories(baseDir).Length == 0) { status.Text = "Crie pelo menos uma bolha."; return; }
+            DialogResult = DialogResult.OK;
+            Close();
+        };
+        Controls.Add(btnConcluir);
+    }
+
+    private bool CriarBolha()
+    {
+        string nome = nomeBolha.Text.Trim();
+        if (nome.Length == 0) { status.Text = "De um nome para a bolha."; return false; }
+        foreach (char c in Path.GetInvalidFileNameChars()) nome = nome.Replace(c, '-');
+        string destino = Path.Combine(baseDir, nome);
+        Directory.CreateDirectory(destino);
+        foreach (object item in programas.CheckedItems)
+        {
+            string arq = (string)item;
+            try { File.Copy(arq, Path.Combine(destino, Path.GetFileName(arq)), true); } catch { }
+        }
+        for (int i = 0; i < programas.Items.Count; i++) programas.SetItemChecked(i, false);
+        return true;
+    }
+}
+
 static class Program
 {
     [STAThread]
@@ -527,12 +627,7 @@ static class Program
     static void Rodar()
     {
         Config.Carregar();
-        string baseDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Bolha", "Pastas");
-        string antiga = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Portais");
-        string antiga2 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents", "Portais");
-        if (!Directory.Exists(antiga) && Directory.Exists(antiga2)) antiga = antiga2;
-        bool baseVazia = !Directory.Exists(baseDir) || Directory.GetDirectories(baseDir).Length == 0;
-        if (baseVazia && Directory.Exists(antiga) && Directory.GetDirectories(antiga).Length > 0) baseDir = antiga;
+        string baseDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Pastas");
         if (!Directory.Exists(baseDir)) Directory.CreateDirectory(baseDir);
         string[] pastas = Directory.GetDirectories(baseDir);
         Array.Sort(pastas);
@@ -545,8 +640,8 @@ static class Program
         }
         if (pastas.Length == 0)
         {
-            foreach (string exemplo in new string[] { "Emuladores", "Jogos", "Ferramentas", "Empresa" })
-                Directory.CreateDirectory(Path.Combine(baseDir, exemplo));
+            var setup = new SetupForm(baseDir);
+            if (setup.ShowDialog() != DialogResult.OK) return;
             pastas = Directory.GetDirectories(baseDir);
             Array.Sort(pastas);
             x = 30;

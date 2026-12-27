@@ -15,7 +15,7 @@
 - **Configurações visuais**: botão direito numa pasta → Configurações. Transparência, cor de fundo, cor do texto, velocidade da animação e tamanho dos ícones, tudo aplicando ao vivo e salvo automaticamente.
 - Botão direito num atalho: Abrir, Abrir local do arquivo, Copiar caminho.
 
-Os atalhos são arquivos reais: ficam em `Documentos\Bolha\Pastas\<nome da pasta>`. Nada é escondido do Windows.
+É **portable**: programa, configurações e bolhas ficam juntos na pasta `Bolha` (atalhos em `Bolha\Pastas\<nome da bolha>`). Mova a pasta pra onde quiser. Os atalhos são arquivos reais, nada é escondido do Windows.
 
 ## Instalação (fácil)
 
@@ -23,8 +23,8 @@ Você não precisa instalar nada além do próprio Windows — o compilador já 
 
 1. Baixe este repositório (botão verde **Code → Download ZIP**) e extraia onde quiser.
 2. Dê dois cliques em **`instalar.bat`**.
-   - Ele compila o programa, cria as pastas de exemplo (Emuladores, Jogos, Ferramentas, Empresa) em `Documentos\Bolha\Pastas` e coloca o app pra **iniciar junto com o Windows**.
-3. Pronto: as pastas aparecem na área de trabalho. Arraste atalhos pra dentro delas.
+   - Ele instala o Bolha **portable** numa pasta `Bolha` na sua área de trabalho, compila e coloca pra **iniciar junto com o Windows**.
+3. Na primeira abertura, um assistente pede pra você **criar suas bolhas**: dê um nome e marque quais programas da área de trabalho vão dentro de cada uma. Cada um configura do seu jeito — nada vem pré-montado.
 
 > O Windows pode mostrar um aviso do SmartScreen na primeira vez ("O Windows protegeu o computador"). Clique em **Mais informações → Executar assim mesmo**. Isso acontece porque o programa foi compilado no seu próprio PC e não tem assinatura digital de empresa.
 
@@ -47,7 +47,7 @@ Equivalente manual no PowerShell:
 | Colocar atalho dentro | Arrastar o atalho sobre a pasta (segurar abre a pasta) |
 | Tirar atalho | Abrir a pasta e arrastar o ícone pra fora |
 | Renomear | Abrir, clicar no nome, digitar, Enter |
-| Nova pasta | Criar uma subpasta em `Documentos\Bolha\Pastas` e reiniciar o app |
+| Nova bolha | Botão direito numa bolha → Nova bolha (ou criar subpasta em `Bolha\Pastas`) |
 | Configurações | Botão direito na pasta → Configurações |
 | Fechar o app | Gerenciador de Tarefas → Bolha → Finalizar tarefa |
 
@@ -55,7 +55,7 @@ Equivalente manual no PowerShell:
 
 1. Apague o atalho `Bolha` da pasta de Inicialização (`Win+R` → `shell:startup`).
 2. Feche o app pelo Gerenciador de Tarefas.
-3. Apague a pasta do programa. Seus atalhos continuam em `Documentos\Bolha\Pastas` — apague também se quiser.
+3. Apague a pasta `Bolha` da área de trabalho. Pronto, é portable — nada fica pra trás.
 
 ## Requisitos
 

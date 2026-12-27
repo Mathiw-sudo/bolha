@@ -2,23 +2,25 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ============================================
-echo  Bolha para Windows - Instalacao
+echo  Bolha - pastas que estouram na tela
 echo ============================================
 echo.
-echo [1/4] Compilando...
-"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /out:Bolha.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll Bolha.cs
+set "DESTINO=%USERPROFILE%\Desktop\Bolha"
+echo [1/3] Instalando portable em %DESTINO%...
+if not exist "%DESTINO%" mkdir "%DESTINO%"
+copy /y "Bolha.cs" "%DESTINO%\" >nul
+echo [2/3] Compilando...
+"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /out:"%DESTINO%\Bolha.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "%DESTINO%\Bolha.cs"
 if errorlevel 1 (
   echo ERRO na compilacao. Veja a mensagem acima.
   pause
   exit /b 1
 )
-echo [2/4] Criando pastas de exemplo em Documentos\Bolha\Pastas...
-powershell -NoProfile -Command "$base=Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Bolha\Pastas'; foreach($p in 'Emuladores','Jogos','Ferramentas','Empresa'){ New-Item -ItemType Directory -Force (Join-Path $base $p) | Out-Null }"
-echo [3/4] Colocando para iniciar junto com o Windows...
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Startup')+'\Bolha.lnk'); $s.TargetPath='%~dp0Bolha.exe'; $s.WorkingDirectory='%~dp0'; $s.Save()"
-echo [4/4] Abrindo o Bolha...
-start "" "%~dp0Bolha.exe"
+echo [3/3] Colocando para iniciar junto com o Windows e abrindo...
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Startup')+'\Bolha.lnk'); $s.TargetPath='%DESTINO%\Bolha.exe'; $s.WorkingDirectory='%DESTINO%'; $s.Save()"
+start "" "%DESTINO%\Bolha.exe"
 echo.
-echo Instalado! As pastas estao na sua area de trabalho.
-echo Arraste atalhos para dentro delas. Botao direito numa pasta abre as configuracoes.
+echo Pronto! O Bolha esta na pasta Bolha da sua area de trabalho (portable:
+echo pode mover a pasta para onde quiser). Na primeira abertura voce cria
+echo suas bolhas e escolhe quais programas vao dentro de cada uma.
 pause
