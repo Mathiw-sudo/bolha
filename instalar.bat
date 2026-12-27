@@ -13,9 +13,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo [2/4] Criando pastas de exemplo em Documentos\Bolha\Pastas...
-for %%P in (Emuladores Jogos Ferramentas Empresa) do (
-  if not exist "%USERPROFILE%\Documents\Bolha\Pastas\%%P" mkdir "%USERPROFILE%\Documents\Bolha\Pastas\%%P"
-)
+powershell -NoProfile -Command "$base=Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Bolha\Pastas'; foreach($p in 'Emuladores','Jogos','Ferramentas','Empresa'){ New-Item -ItemType Directory -Force (Join-Path $base $p) | Out-Null }"
 echo [3/4] Colocando para iniciar junto com o Windows...
 powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Startup')+'\Bolha.lnk'); $s.TargetPath='%~dp0Bolha.exe'; $s.WorkingDirectory='%~dp0'; $s.Save()"
 echo [4/4] Abrindo o Bolha...

@@ -529,6 +529,8 @@ static class Program
         Config.Carregar();
         string baseDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Bolha", "Pastas");
         string antiga = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Portais");
+        string antiga2 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents", "Portais");
+        if (!Directory.Exists(antiga) && Directory.Exists(antiga2)) antiga = antiga2;
         bool baseVazia = !Directory.Exists(baseDir) || Directory.GetDirectories(baseDir).Length == 0;
         if (baseVazia && Directory.Exists(antiga) && Directory.GetDirectories(antiga).Length > 0) baseDir = antiga;
         if (!Directory.Exists(baseDir)) Directory.CreateDirectory(baseDir);
@@ -543,8 +545,17 @@ static class Program
         }
         if (pastas.Length == 0)
         {
-            MessageBox.Show("Nenhuma pasta em " + baseDir);
-            return;
+            foreach (string exemplo in new string[] { "Emuladores", "Jogos", "Ferramentas", "Empresa" })
+                Directory.CreateDirectory(Path.Combine(baseDir, exemplo));
+            pastas = Directory.GetDirectories(baseDir);
+            Array.Sort(pastas);
+            x = 30;
+            foreach (string pasta in pastas)
+            {
+                var form = new PastaForm(pasta, x, 30);
+                form.Show();
+                x += 130;
+            }
         }
         Application.Run();
     }
